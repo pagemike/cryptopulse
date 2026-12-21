@@ -5,7 +5,7 @@
   'use strict';
   const E = root.CPEngine, ST = root.CPStats;
   const $ = id => document.getElementById(id);
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = false;   // Herzschlag ist eine Statusanzeige und läuft immer
   const FACT = [
     { k: 'trend', n: 'Trend', l: 'Kurs vs. EMA200', max: 20 }, { k: 'mid', n: 'Mittel', l: 'EMA21 vs. EMA50', max: 10 },
     { k: 'cross', n: 'Cross', l: 'Golden-Cross EMA9/21', max: 15 }, { k: 'htf', n: 'HTF', l: 'Höherer Zeitrahmen', max: 15 },
