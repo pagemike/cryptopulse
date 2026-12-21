@@ -1,9 +1,8 @@
-/* CryptoPulse – Analyse-Engine (Indikatoren, Signal-Scoring, Backtest)
-   Reines JavaScript ohne Abhängigkeiten. Long-only (Spot), da Bitpanda-Spot kein Shorting vorsieht. */
+/* CryptoPulse – Analyse-Engine (Indikatoren, Signal-Scoring, Backtest, historische Signal-Auswertung)
+   Reines JavaScript ohne Abhängigkeiten. Long-only (Spot). */
 (function (root) {
   'use strict';
 
-  // ---------- Indikatoren ----------
   function sma(src, p) {
     const n = src.length, out = new Array(n).fill(NaN);
     let sum = 0;
@@ -32,10 +31,7 @@
     const n = c.length, out = new Array(n).fill(NaN);
     if (n <= p) return out;
     let g = 0, l = 0;
-    for (let i = 1; i <= p; i++) {
-      const d = c[i] - c[i - 1];
-      if (d >= 0) g += d; else l -= d;
-    }
+    for (let i = 1; i <= p; i++) { const d = c[i] - c[i - 1]; if (d >= 0) g += d; else l -= d; }
     g /= p; l /= p;
     out[p] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
     for (let i = p + 1; i < n; i++) {
@@ -122,7 +118,7 @@
       const g = Math.floor(k.t / htfMs);
       if (!cur || cur.g !== g) { cur = { g, c: k.c }; groups.push(cur); }
       cur.c = k.c;
-      map[i] = groups.length - 2; // vorherige, abgeschlossene Gruppe
+      map[i] = groups.length - 2;
     });
     const hc = groups.map(x => x.c);
     return { close: hc, ema50: ema(hc, 50), ema20: ema(hc, 20), map };
@@ -130,6 +126,7 @@
 
   const TF_MS = { '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000 };
   const HTF_OF = { '5m': 3600000, '15m': 3600000, '1h': 14400000, '4h': 86400000 };
+  const FACTORS = ['trend', 'mid', 'cross', 'htf', 'macd', 'rsi', 'vol', 'adx', 'squeeze'];
 
   function computeIndicators(candles, tf) {
     const o = candles.map(k => k.o), h = candles.map(k => k.h), l = candles.map(k => k.l);
@@ -147,54 +144,54 @@
     };
   }
 
-  // ---------- Signal-Scoring (Konfluenz-Modell) ----------
-  const CFG = { stopAtr: 1.5, targetAtr: 3.0, buy: 50, watch: 25, avoid: -25, minCrv: 1.2 };
+  /* weights: optionale Faktor-Gewichte aus der Qualitätsanalyse (null = Standard, alle 1) */
+  const CFG = { stopAtr: 1.5, targetAtr: 3.0, buy: 50, watch: 25, avoid: -25, minCrv: 1.2, weights: null };
 
   function scoreAt(I, i, feePct, withReasons) {
     const R = [];
-    const add = (pts, txt) => { score += pts; if (withReasons) R.push({ pts, txt }); };
     let score = 0;
+    const F = { trend: 0, mid: 0, cross: 0, htf: 0, macd: 0, rsi: 0, vol: 0, adx: 0, squeeze: 0, cost: 0 };
+    const RF = { trend: 0, mid: 0, cross: 0, htf: 0, macd: 0, rsi: 0, vol: 0, adx: 0, squeeze: 0 };   // ungewichtete Rohbeiträge
+    const add = (k, pts, txt) => {
+      const w = CFG.weights && isFinite(CFG.weights[k]) ? CFG.weights[k] : 1;
+      const p = Math.round(pts * w);
+      score += p; F[k] += p; RF[k] += pts;
+      if (withReasons) R.push({ k, pts: p, txt: w !== 1 ? txt + ' (Gewicht ×' + w.toFixed(2).replace('.', ',') + ')' : txt });
+    };
     const c = I.c[i];
     if (!isFinite(I.e200[i]) || !isFinite(I.adx[i]) || !isFinite(I.macdHist[i - 1])) {
-      return { score: 0, reasons: [{ pts: 0, txt: 'Zu wenig Historie für Analyse' }], ready: false };
+      return { score: 0, signal: 'NEUTRAL', reasons: [{ k: 'cost', pts: 0, txt: 'Zu wenig Historie für Analyse' }], factors: F, raw: RF, ready: false };
     }
-    // 1) Trend
-    if (c > I.e200[i]) add(15, 'Kurs über EMA200 – übergeordneter Aufwärtstrend');
-    else add(-20, 'Kurs unter EMA200 – Abwärtstrend, Long-Setups riskant');
-    if (I.e21[i] > I.e50[i]) add(10, 'EMA21 über EMA50 – mittelfristiges Momentum positiv');
-    else add(-10, 'EMA21 unter EMA50 – mittelfristiges Momentum negativ');
+    if (c > I.e200[i]) add('trend', 15, 'Kurs über EMA200 – übergeordneter Aufwärtstrend');
+    else add('trend', -20, 'Kurs unter EMA200 – Abwärtstrend, Long-Setups riskant');
+    if (I.e21[i] > I.e50[i]) add('mid', 10, 'EMA21 über EMA50 – mittelfristiges Momentum positiv');
+    else add('mid', -10, 'EMA21 unter EMA50 – mittelfristiges Momentum negativ');
     let cross = false;
     for (let j = i - 2; j <= i; j++) if (I.e9[j] > I.e21[j] && I.e9[j - 1] <= I.e21[j - 1]) cross = true;
-    if (cross) add(15, 'Frisches Golden-Cross EMA9/21 (letzte 3 Kerzen)');
-    // 2) Höherer Zeitrahmen
+    if (cross) add('cross', 15, 'Frisches Golden-Cross EMA9/21 (letzte 3 Kerzen)');
     const hi = I.htf.map[i];
     if (hi >= 0 && isFinite(I.htf.ema50[hi])) {
       const up = I.htf.close[hi] > I.htf.ema50[hi] && I.htf.ema20[hi] > I.htf.ema50[hi];
-      if (up) add(15, 'Höherer Zeitrahmen bestätigt Aufwärtstrend');
-      else add(-15, 'Höherer Zeitrahmen nicht bullisch – Gegentrend');
+      if (up) add('htf', 15, 'Höherer Zeitrahmen bestätigt Aufwärtstrend');
+      else add('htf', -15, 'Höherer Zeitrahmen nicht bullisch – Gegentrend');
     }
-    // 3) Momentum
     const mh = I.macdHist[i], mhp = I.macdHist[i - 1];
-    if (mh > 0 && mhp <= 0) add(12, 'MACD-Histogramm dreht positiv');
-    else if (mh > 0 && mh > mhp) add(8, 'MACD-Momentum steigt');
-    else if (mh < 0 && mh < mhp) add(-8, 'MACD-Momentum fällt');
-    // 4) RSI
+    if (mh > 0 && mhp <= 0) add('macd', 12, 'MACD-Histogramm dreht positiv');
+    else if (mh > 0 && mh > mhp) add('macd', 8, 'MACD-Momentum steigt');
+    else if (mh < 0 && mh < mhp) add('macd', -8, 'MACD-Momentum fällt');
     const r = I.rsi[i];
-    if (r >= 50 && r <= 68) add(10, 'RSI ' + r.toFixed(0) + ' – gesunde Stärke');
-    else if (r > 75) add(-15, 'RSI ' + r.toFixed(0) + ' – überkauft, Rücksetzer-Gefahr');
-    else if (r < 32 && c > I.e200[i] && c <= I.bb.lo[i] * 1.005) add(15, 'RSI ' + r.toFixed(0) + ' am unteren Bollinger-Band im Aufwärtstrend – Pullback-Chance');
-    else if (r < 40) add(-5, 'RSI ' + r.toFixed(0) + ' – schwach');
-    // 5) Volumen
-    if (I.volZ[i] > 1.5 && c > I.o[i]) add(10, 'Volumenausbruch auf grüner Kerze (z=' + I.volZ[i].toFixed(1) + ')');
-    else if (I.volZ[i] > 1.5 && c < I.o[i]) add(-10, 'Hohes Verkaufsvolumen (z=' + I.volZ[i].toFixed(1) + ')');
-    // 6) Trendstärke
-    if (I.adx[i] > 22) add(5, 'ADX ' + I.adx[i].toFixed(0) + ' – Trend vorhanden');
-    else if (I.adx[i] < 15) add(-5, 'ADX ' + I.adx[i].toFixed(0) + ' – Seitwärtsmarkt, Fehlsignale wahrscheinlich');
-    // 7) Volatilitäts-Squeeze-Ausbruch
+    if (r >= 50 && r <= 68) add('rsi', 10, 'RSI ' + r.toFixed(0) + ' – gesunde Stärke');
+    else if (r > 75) add('rsi', -15, 'RSI ' + r.toFixed(0) + ' – überkauft, Rücksetzer-Gefahr');
+    else if (r < 32 && c > I.e200[i] && c <= I.bb.lo[i] * 1.005) add('rsi', 15, 'RSI ' + r.toFixed(0) + ' am unteren Bollinger-Band im Aufwärtstrend – Pullback-Chance');
+    else if (r < 40) add('rsi', -5, 'RSI ' + r.toFixed(0) + ' – schwach');
+    if (I.volZ[i] > 1.5 && c > I.o[i]) add('vol', 10, 'Volumenausbruch auf grüner Kerze (z=' + I.volZ[i].toFixed(1) + ')');
+    else if (I.volZ[i] > 1.5 && c < I.o[i]) add('vol', -10, 'Hohes Verkaufsvolumen (z=' + I.volZ[i].toFixed(1) + ')');
+    if (I.adx[i] > 22) add('adx', 5, 'ADX ' + I.adx[i].toFixed(0) + ' – Trend vorhanden');
+    else if (I.adx[i] < 15) add('adx', -5, 'ADX ' + I.adx[i].toFixed(0) + ' – Seitwärtsmarkt, Fehlsignale wahrscheinlich');
     const bwWin = I.bb.bw.slice(Math.max(0, i - 120), i).filter(isFinite).sort((a, b) => a - b);
     if (bwWin.length > 30) {
       const p20 = bwWin[Math.floor(bwWin.length * 0.2)];
-      if (I.bb.bw[i - 1] <= p20 && c > I.bb.up[i]) add(10, 'Ausbruch aus Bollinger-Squeeze');
+      if (I.bb.bw[i - 1] <= p20 && c > I.bb.up[i]) add('squeeze', 10, 'Ausbruch aus Bollinger-Squeeze');
     }
 
     score = Math.max(-100, Math.min(100, score));
@@ -206,17 +203,24 @@
     const crv = (targetPct - roundTrip) / (riskPct + roundTrip);   // Chance/Risiko NACH Kosten
     const feeOk = crv >= CFG.minCrv;
     if (!feeOk) {
-      if (withReasons) R.push({ pts: 0, txt: 'Kostenfilter: CRV nach Kosten nur ' + (isFinite(crv) ? crv.toFixed(2) : '–') + ' (min. ' + CFG.minCrv + '). Bewegung ' + targetPct.toFixed(2) + ' % vs. Kosten ' + roundTrip.toFixed(2) + ' % – höheren Zeitrahmen oder günstigeren Handelsplatz wählen.' });
+      F.cost = -1;
+      if (withReasons) R.push({ k: 'cost', pts: 0, txt: 'Kostenfilter: CRV nach Kosten nur ' + (isFinite(crv) ? crv.toFixed(2) : '–') + ' (min. ' + CFG.minCrv + '). Bewegung ' + targetPct.toFixed(2) + ' % vs. Kosten ' + roundTrip.toFixed(2) + ' % – höheren Zeitrahmen oder günstigeren Handelsplatz wählen.' });
       if (score > CFG.watch - 1) score = CFG.watch - 1;
     }
-    let signal = 'NEUTRAL';
-    if (score >= CFG.buy) signal = 'KAUF-SETUP';
-    else if (score >= CFG.watch) signal = 'BEOBACHTEN';
-    else if (score <= CFG.avoid) signal = 'MEIDEN';
-    return { score, signal, reasons: R, entry, stop, target, targetPct, riskPct, crv, feeOk, ready: true };
+    return { score, signal: signalOf(score), reasons: R, factors: F, raw: RF, entry, stop, target, targetPct, riskPct, crv, feeOk, ready: true };
   }
 
-  // ---------- Backtest (gleiche Regeln, keine Vorausschau) ----------
+  function signalOf(score) { return score >= CFG.buy ? 'KAUF-SETUP' : score >= CFG.watch ? 'BEOBACHTEN' : score <= CFG.avoid ? 'MEIDEN' : 'NEUTRAL'; }
+
+  /* Score aus Rohbeiträgen mit beliebigen Gewichten neu berechnen (identisch zur Logik in scoreAt) */
+  function rescore(raw, feeOk, W) {
+    let s = 0;
+    for (const k of FACTORS) { const w = W && isFinite(W[k]) ? W[k] : 1; s += Math.round((raw[k] || 0) * w); }
+    s = Math.max(-100, Math.min(100, s));
+    if (!feeOk && s > CFG.watch - 1) s = CFG.watch - 1;
+    return s;
+  }
+
   function backtest(I, candles, feePct, maxBars) {
     maxBars = maxBars || 48;
     const trades = [];
@@ -225,32 +229,50 @@
       if (pos) {
         pos.bars++;
         let exit = null, why = '';
-        if (I.l[i] <= pos.stop) { exit = Math.min(pos.stop, I.o[i]); why = 'Stop'; }      // pessimistisch: Stop zuerst
+        if (I.l[i] <= pos.stop) { exit = Math.min(pos.stop, I.o[i]); why = 'Stop'; }
         else if (I.h[i] >= pos.target) { exit = Math.max(pos.target, I.o[i]); why = 'Ziel'; }
         else if (pos.bars >= maxBars) { exit = I.c[i]; why = 'Zeit'; }
         else if (scoreAt(I, i, feePct, false).score <= CFG.avoid) { exit = I.c[i]; why = 'Signal'; }
         if (exit !== null) {
           const ret = (exit / pos.entry - 1) * 100 - 2 * feePct;
           eq *= 1 + ret / 100; peak = Math.max(peak, eq); maxDD = Math.max(maxDD, (1 - eq / peak) * 100);
-          trades.push({ ret, why, t: candles[i].t });
+          trades.push({ ret, why, t: candles[i].t, i0: pos.i0, i1: i, eq });
           pos = null;
         }
         continue;
       }
       if (i >= candles.length - 1) break;
       const s = scoreAt(I, i, feePct, false);
-      if (s.ready && s.signal === 'KAUF-SETUP') pos = { entry: s.entry, stop: s.stop, target: s.target, bars: 0 };
+      if (s.ready && s.signal === 'KAUF-SETUP') pos = { entry: s.entry, stop: s.stop, target: s.target, bars: 0, i0: i };
     }
     const wins = trades.filter(t => t.ret > 0);
     const gw = wins.reduce((a, t) => a + t.ret, 0);
     const gl = -trades.filter(t => t.ret <= 0).reduce((a, t) => a + t.ret, 0);
-    return {
-      n: trades.length,
-      winRate: trades.length ? wins.length / trades.length * 100 : 0,
-      net: eq - 100,
-      pf: gl > 0 ? gw / gl : (gw > 0 ? Infinity : 0),
-      maxDD, trades
-    };
+    return { n: trades.length, winRate: trades.length ? wins.length / trades.length * 100 : 0, net: eq - 100,
+      pf: gl > 0 ? gw / gl : (gw > 0 ? Infinity : 0), maxDD, trades };
+  }
+
+  /* Ergebnis eines Signals nach H Kerzen: Vorwärtsrendite und ob Ziel oder Stop zuerst erreicht wurde.
+     Gleiche Kerze mit Stop UND Ziel zählt pessimistisch als Stop. */
+  function outcomeAfter(I, i, H, stop, target) {
+    let res = 'offen';
+    for (let j = i + 1; j <= i + H; j++) {
+      if (I.l[j] <= stop) { res = 'stop'; break; }
+      if (I.h[j] >= target) { res = 'ziel'; break; }
+    }
+    return { fwd: (I.c[i + H] / I.c[i] - 1) * 100, res };
+  }
+
+  /* Historische Signal-Auswertung: für jede Kerze Score-Rohbeiträge + Ergebnis nach H Kerzen (kein Look-ahead im Score) */
+  function evaluateHistory(I, feePct, H) {
+    const out = [], N = I.c.length;
+    for (let i = 210; i + H < N; i++) {
+      const s = scoreAt(I, i, feePct, false);
+      if (!s.ready) continue;
+      const o = outcomeAfter(I, i, H, s.stop, s.target);
+      out.push({ i, raw: s.raw, feeOk: s.feeOk, crv: s.crv, riskPct: s.riskPct, targetPct: s.targetPct, fwd: o.fwd, res: o.res });
+    }
+    return out;
   }
 
   function analyze(candles, tf, feePct) {
@@ -263,7 +285,15 @@
     return { I, sig, bt, price: I.c[n], chg24: (I.c[n] / prev - 1) * 100, atrPct: I.atr[n] / I.c[n] * 100 };
   }
 
-  const api = { sma, ema, rsi, atr, adx, bollinger, zscore, computeIndicators, scoreAt, backtest, analyze, CFG, TF_MS };
+  // Parameter temporär überschreiben (What-if-Analyse), danach garantiert zurücksetzen
+  function withCfg(over, fn) {
+    const old = Object.assign({}, CFG);
+    Object.assign(CFG, over || {});
+    try { return fn(); } finally { Object.assign(CFG, old); }
+  }
+
+  const api = { withCfg, sma, ema, rsi, atr, adx, bollinger, zscore, computeIndicators, scoreAt, signalOf, rescore, backtest,
+    outcomeAfter, evaluateHistory, analyze, CFG, TF_MS, FACTORS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CPEngine = api;
 })(this);

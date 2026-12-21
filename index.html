@@ -1,8 +1,403 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#090d1b"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>CryptoPulse Mobile</title><style>
-:root{color-scheme:dark;--bg:#090d1b;--panel:#161d31;--edge:#303953;--fg:#f0f5ff;--mut:#94a4c3;--a:#6e91ff;--up:#25dfac;--down:#ff6e88}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -15%,#26386d,transparent 55%),var(--bg);color:var(--fg);font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}header{padding:calc(env(safe-area-inset-top) + 14px) 17px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:#090d1be9;backdrop-filter:blur(20px);z-index:5;border-bottom:1px solid var(--edge)}h1{font-size:21px;margin:0;letter-spacing:-.5px}h2{font-size:17px;margin:0 0 12px}.mut{color:var(--mut);font-size:12px}.pulse{display:flex;align-items:center;gap:7px;font:700 10px monospace;color:var(--up)}#ekg{width:90px;height:36px}main{max-width:720px;margin:auto;padding:14px 13px 110px}.card{background:linear-gradient(150deg,#1a2540d9,#13192bdc);border:1px solid var(--edge);border-radius:19px;padding:15px;margin-bottom:12px;box-shadow:0 12px 35px #0002}.row{display:flex;justify-content:space-between;align-items:center;gap:9px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:12px;background:#0b1427;border-radius:12px}.metric b{display:block;font:700 17px monospace;margin-top:5px}.up{color:var(--up)}.down{color:var(--down)}button,select,input{font:inherit}button{border:1px solid #42547a;border-radius:12px;padding:10px 13px;background:#263455;color:var(--fg);font-weight:700;cursor:pointer}button.primary{background:linear-gradient(110deg,#596cf1,#138eaa);border:0}button.active{background:#385a8a}button:disabled{opacity:.45}input,select{background:#0b1427;color:var(--fg);border:1px solid var(--edge);border-radius:10px;padding:11px;width:100%;margin:5px 0 11px}label{font-size:12px;color:var(--mut)}.coin{padding:13px 0;border-bottom:1px solid var(--edge);cursor:pointer}.coin:last-child{border:0}.tag{border-radius:7px;padding:4px 7px;font-size:10px;background:#2c3854}.bar{height:5px;background:#27354b;border-radius:9px;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#6687ff,#25dfac)}canvas.plot{width:100%;height:230px;display:block}#matrix{overflow-x:auto}table{border-collapse:separate;border-spacing:3px;font:11px monospace}th,td{padding:8px 6px;border-radius:5px;text-align:center;white-space:nowrap}th{color:var(--mut)}td.pos{background:#1c5a53}td.neg{background:#653347}td.neu{background:#25354d}.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px}nav{position:fixed;bottom:0;left:0;right:0;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);background:#111a2ff0;backdrop-filter:blur(20px);display:flex;gap:5px;border-top:1px solid var(--edge);z-index:5}nav button{flex:1;font-size:12px;padding:12px 4px;background:transparent;border:0}nav button.active{background:#293e6a}.hidden{display:none!important}.note{font-size:12px;color:var(--mut);line-height:1.5}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#27334f;padding:5px 8px;border-radius:8px;font-size:11px}#log{max-height:190px;overflow:auto;font:11px monospace;color:var(--mut)}.split{display:flex;gap:10px;align-items:center}input[type=checkbox]{width:20px;height:20px;accent-color:var(--up)}input[type=range]{accent-color:var(--a);padding:0}.scroll{overflow:auto}#fan,#scatter,#hist{height:185px}.legend{font-size:11px;color:var(--mut)}
-</style></head><body><header><div><h1>◈ CryptoPulse <span style="color:#6e91ff">Mobile</span></h1><span class="mut" id="status">Bereit</span></div><div class="pulse"><canvas id="ekg"></canvas><span id="beat">AKTIV</span></div></header><main>
-<section id="radar"><div class="card"><div class="row"><div><div class="mut">MARKT-RADAR · <span id="modeLabel">WATCHLIST</span></div><h2 style="margin:7px 0" id="summary">Warte auf Scan</h2><div class="mut" id="scanTime">Noch keine Daten</div></div><button class="primary" id="scan">↻ Scan</button></div><div class="grid" style="margin-top:13px"><div class="metric"><span class="mut">Analysiert</span><b id="count">0</b></div><div class="metric"><span class="mut">Kauf-Setups</span><b class="up" id="buys">0</b></div><div class="metric"><span class="mut">Netzwerk</span><b id="net">–</b></div><div class="metric"><span class="mut">Nächster Scan</span><b id="next">–</b></div></div></div><div class="card" id="universeBox"><div class="row"><h2>Auto-Universum</h2><span class="tag" id="universeStatus">Inaktiv</span></div><div class="note" id="universeExplain">Im Setup aktivierbar.</div><div class="chips" id="universeChips" style="margin-top:10px"></div></div><div class="card"><div class="row"><h2>Kandidaten</h2><select id="filter" style="width:145px;margin:0"><option value="all">Alle</option><option value="buy">Kauf-Setups</option><option value="watch">Beobachten</option></select></div><div id="coins" class="note">Lade Kurse …</div></div><div class="card"><h2>Signal-Matrix</h2><div id="matrix"></div></div><div class="card"><h2>Korrelationslabor</h2><div id="correlations" class="scroll"></div></div><div class="card"><h2>Volatilität × Score</h2><canvas id="scatter" class="plot"></canvas><p class="note">Tippe auf einen Punkt, um die Detailanalyse zu öffnen.</p></div><div class="card"><h2>Systemprotokoll</h2><div id="log"></div></div></section>
-<section id="detail" class="hidden"><div class="card"><div class="row"><h2 id="detailName">Analyse</h2><button id="back">← Radar</button></div><div class="row"><strong id="detailPrice"></strong><span id="detailSignal" class="tag"></span></div><div class="chips" id="chartButtons" style="margin:12px 0"><button data-line="ema" class="active">EMA</button><button data-line="bb">Bollinger</button><button data-line="volume">Volumen</button></div><canvas id="chart" class="plot"></canvas><p class="note">Chart zeigt abgeschlossene Kerzen, Kurs und zuschaltbare Indikatoren.</p></div><div class="card"><h2>Signal-Faktoren</h2><div id="factors"></div></div><div class="card"><h2>Risiko &amp; What-if</h2><div class="grid" id="levels"></div><label>Stop-Loss in ATR <span id="stopValue">1,5</span></label><input type="range" id="stop" min="0.5" max="4" step="0.1" value="1.5"><label>Ziel in ATR <span id="targetValue">3,0</span></label><input type="range" id="target" min="1" max="8" step="0.1" value="3"><div id="whatif" class="note"></div><button id="paperBuy" class="primary" style="margin-top:10px">Paper-Kauf</button></div><div class="card"><h2>Renditeverteilung</h2><canvas id="hist" class="plot"></canvas><div id="stats" class="grid"></div></div><div class="card"><h2>Monte-Carlo-Labor</h2><label>Simulierte Pfade <span id="pathsValue">500</span></label><input type="range" id="paths" min="200" max="2000" step="100" value="500"><button id="simulate">Simulation neu berechnen</button><canvas id="fan" class="plot"></canvas><div id="mcResult" class="note"></div><p class="note">Bootstrap aus historischen Kerzenrenditen, keine verlässliche Prognose.</p></div></section>
-<section id="depot" class="hidden"><div class="card"><h2>Paper-Depot · Simulation</h2><div class="metric"><span class="mut">Gesamtwert</span><b id="equity">–</b></div><div class="grid" style="margin-top:9px"><div class="metric"><span class="mut">Cash</span><b id="cash">–</b></div><div class="metric"><span class="mut">Offene Positionen</span><b id="positionsCount">0</b></div></div><div id="positions"></div></div><div class="card"><h2>Abgeschlossene Trades</h2><div id="history" class="note"></div></div></section>
-<section id="setup" class="hidden"><div class="card"><h2>Strategie &amp; Markt</h2><label>Auswahlmodus</label><select id="mode"><option value="manual">Feste Watchlist</option><option value="auto">Automatisch: Experten-Ranking</option></select><label>Watchlist (Fallback)</label><input id="watchlist" value="BTC,ETH,SOL,XRP,ADA,LINK,AVAX,DOT,LTC"><label>Zeitrahmen</label><select id="tf"><option value="15m">15 Minuten</option><option value="1h" selected>1 Stunde</option><option value="4h">4 Stunden</option></select><label>Maximale Anzahl automatisch ausgewählter Coins</label><input id="autoN" type="number" min="4" max="20" value="10"><label>Neuauswahl alle Minuten (mindestens 15)</label><input id="refresh" type="number" min="15" max="1440" value="60"><label>Auto-Scan alle Minuten (0 = aus)</label><input id="interval" type="number" min="0" max="240" value="5"><label>Mindestens 24h-Handelsvolumen in Mio. EUR</label><input id="minVolume" type="number" min="0.1" step="0.5" value="3"><label>Gebühren + Spread je Ausführung (%)</label><input id="fee" type="number" min="0" max="10" step="0.05" value="0.25"><label>Paper-Kapital EUR</label><input id="capital" type="number" min="100" value="1000"><label>Risiko je Trade (%)</label><input id="risk" type="number" min="0.1" max="5" step="0.1" value="1"><div class="split"><input id="autopilot" type="checkbox"><label for="autopilot">Paper-Autopilot (nur Simulation)</label></div><button id="save" class="primary" style="width:100%;margin-top:14px">Speichern &amp; scannen</button></div><div class="card"><h2>Bitpanda (optional)</h2><p class="note">Diese mobile App nutzt keinen Bitpanda-Schlüssel. Eine sichere Anbindung benötigt einen eigenen Server mit geschütztem Geheimnisspeicher. Echte Orders werden nicht ausgeführt.</p><a href="https://www.bitpanda.com" target="_blank" rel="noopener" style="color:#8eafff">Bitpanda öffnen ↗</a></div><div class="card"><h2>Hinweise</h2><p class="note">Der Heartbeat zeigt die Aktivität der App, nicht eine garantierte Verbindung zur Börse. iOS pausiert die App im Hintergrund. Bei fehlenden Live-Daten werden keine künstlichen Kauf-Setups erzeugt. Dies ist ein Analysewerkzeug, keine Anlageberatung.</p></div></section>
-</main><nav><button data-tab="radar" class="active">◉ Radar</button><button data-tab="detail">⌁ Analyse</button><button data-tab="depot">▤ Depot</button><button data-tab="setup">⚙ Setup</button></nav><script src="app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CryptoPulse">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#07080f">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>CryptoPulse</title>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg></div><span class="grad">CryptoPulse</span></div>
+    <div class="hdr-r">
+      <div class="hb hb-ok" id="hb" role="status" aria-live="polite" title="Herzschlag: Grün = aktiv, Türkis = scannt, Gelb = Demo-Daten, Rot = keine Verbindung">
+        <span class="heart" aria-hidden="true"></span>
+        <canvas id="hbCv" aria-hidden="true"></canvas>
+        <div class="hbt"><b id="hbLab">AKTIV</b><span id="hbBpm">62 BPM</span></div>
+      </div>
+      <div class="pill" id="srcPill"><span class="dot" id="srcDot"></span><span id="srcTxt">bereit</span></div>
+      <button class="btn sec sm" type="button" id="layBtn" aria-haspopup="true" aria-expanded="false" title="Kacheln ein-/ausblenden, Layout bearbeiten">⊞ Layout</button>
+      <div id="layMenu" hidden role="dialog" aria-label="Layout anpassen">
+        <div class="sym" style="font-size:14px">Kacheln dieser Ansicht</div>
+        <div id="layList"></div>
+        <div class="switch" style="padding:8px 0 4px"><span style="font-size:13px">Bearbeiten-Modus<br><small class="note">Werkzeuge an allen Kacheln dauerhaft zeigen</small></span><input type="checkbox" id="layEdit" aria-label="Bearbeiten-Modus"></div>
+        <div class="row" style="gap:6px;margin-top:6px"><button class="btn sec sm" type="button" id="layCollapse">Alle ein-/ausklappen</button><button class="btn sec sm" type="button" id="layReset">Zurücksetzen</button></div>
+        <p class="note" style="margin:8px 0 0">Kacheln am Griff ⠿ mit dem Finger ziehen oder ▲/▼ tippen. – klappt ein, × blendet aus.</p>
+      </div>
+    </div>
+  </header>
+  <div class="tele" id="tele" aria-label="Systemtelemetrie">
+    <div title="Laufzeit seit Start der App"><span>Uptime</span><b id="tUp">–</b></div>
+    <div title="Anzahl abgeschlossener Scans"><span>Scans</span><b id="tScans">0</b></div>
+    <div title="Erfolgreiche / fehlgeschlagene Datenanfragen"><span>Req ok/err</span><b id="tReq">0 / 0</b></div>
+    <div title="Gleitender Mittelwert der Antwortzeit"><span>Ø Latenz</span><b id="tLat">–</b></div>
+    <div title="Alter der zuletzt gescannten Daten"><span>Datenalter</span><b id="tAge">–</b></div>
+    <div title="Zeit bis zum nächsten Auto-Scan"><span>Nächster Scan</span><b id="tNext">–</b><i id="tNextBar"></i></div>
+    <div title="Netzwerkstatus des Geräts"><span>Netz</span><b id="tSrv">–</b></div>
+    <div title="Anzahl erfolgreich analysierter Paare"><span>Paare</span><b id="tPairs">–</b></div>
+    <div title="Zeitpunkt des letzten Herzschlags"><span>Letzter Puls</span><b id="tBeat">–</b></div>
+  </div>
+
+  <!-- ===================== RADAR ===================== -->
+  <section class="view on" id="v-radar" aria-live="polite">
+   <div class="panels" data-view="radar">
+    <div class="card" data-panel="pulse" data-title="Markt-Puls" data-size="full">
+      <div class="hero ptitle">
+        <div class="ring" id="moodRing" style="width:72px;height:72px"><span id="moodVal" style="width:60px;height:60px;font-size:18px">–</span></div>
+        <div style="flex:1">
+          <h2>Markt-Puls</h2>
+          <div class="big" id="moodTxt">–</div>
+          <div class="sub" id="lastScan">Noch kein Scan</div>
+        </div>
+        <button class="btn sm" type="button" id="scanBtn" aria-label="Jetzt scannen" title="Jetzt scannen (F5)"><svg id="scanIc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card uni" id="uniCard" data-panel="uni" data-title="Auto-Auswahl" data-size="full" hidden>
+      <div class="row between wrapf ptitle">
+        <div>
+          <div class="ttl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5 5.6.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.6-.8z"/></svg>Auto-Auswahl (Experte)</div>
+          <div class="sub" id="uniMeta">Noch keine Auswahl</div>
+        </div>
+        <button class="btn sec sm" type="button" id="uniNow" title="Kandidaten jetzt neu bestimmen (Umschalt+F5)">Jetzt neu auswählen</button>
+      </div>
+      <div class="progress" id="uniProg" hidden><i id="uniBar"></i></div>
+      <div id="uniRegime"></div>
+      <div class="chips" id="uniChanges"></div>
+      <details id="uniDetails">
+        <summary>Warum diese Auswahl?</summary>
+        <div class="tblwrap"><table class="ut" id="uniTable"></table></div>
+        <div class="chips" id="uniExcl"></div>
+        <p class="note">Stufe 1 prüft alle EUR-Paare auf Liquidität, Spread, Pump-/Crash-Risiko und ausreichende Bewegung (Vor-Score). Stufe 2 analysiert die besten Kandidaten mit derselben Signal-Engine. Rang = Signal-Score + 15 % Vor-Score, −15 bei nicht bestandenem Kostenfilter, +8 Halte-Bonus, −10 für Altcoins bei BTC-Abwärtstrend.</p>
+      </details>
+    </div>
+
+    <div class="card" data-panel="list" data-title="Kandidaten" data-size="full">
+      <div class="row between wrapf ptitle" style="margin-bottom:10px"><div class="sym">Kandidaten</div>
+        <div class="seg" id="filterSeg" style="min-width:300px">
+          <button type="button" class="on" data-f="all">Alle</button>
+          <button type="button" data-f="KAUF-SETUP">Kauf-Setups</button>
+          <button type="button" data-f="BEOBACHTEN">Beobachten</button>
+        </div>
+      </div>
+      <div id="list"><div class="empty">Klicke auf ↻, um den Markt zu scannen.</div></div>
+    </div>
+
+    <div class="card" data-panel="quality" data-title="Bewertungsqualität" data-size="full">
+      <div class="ctitle ptitle"><div class="sym">Bewertungsqualität &amp; Lernen</div><span class="tag">IC · KALIBRIERUNG · OUT-OF-SAMPLE</span></div>
+      <div class="qctl">
+        <div class="seg sm" id="qSrc" aria-label="Datenquelle"><button type="button" class="on" data-s="hist">Historie</button><button type="button" data-s="live">Live-Journal</button></div>
+        <label class="inl">Horizont <select id="qH"><option value="6">6 Kerzen</option><option value="12">12 Kerzen</option><option value="24">24 Kerzen</option><option value="48">48 Kerzen</option></select></label>
+        <label class="inl">Gewichte lernen <select id="qMode"><option value="off">Aus</option><option value="manual">Manuell</option><option value="auto">Automatisch</option></select></label>
+        <button class="btn sec sm" type="button" id="qRun">Neu berechnen</button>
+        <span class="sub" id="qStatus">Wartet auf ersten Scan</span>
+      </div>
+      <div class="progress" hidden><i id="qBar"></i></div>
+      <div class="mini">
+        <div title="Anzahl ausgewerteter Bewertungen; n_eff berücksichtigt überlappende Zeitfenster"><span>Stichprobe</span><b id="qN">–</b></div>
+        <div title="Spearman-Rangkorrelation zwischen Score und Rendite nach H Kerzen. 0 = keine Vorhersagekraft"><span>Informationskoeffizient</span><b id="qIC">–</b><small id="qICtxt"></small></div>
+        <div title="Anteil der Kauf-Setups, bei denen das Ziel vor dem Stop erreicht wurde, verglichen mit der nötigen Break-even-Quote"><span>Kauf-Setups: Ziel zuerst</span><b id="qHit">–</b></div>
+        <div title="Ø Rendite der Kauf-Setups minus Ø Rendite aller Kerzen"><span>Mehrrendite Kauf-Setup</span><b id="qEdge">–</b></div>
+        <div><span>Anzahl Kauf-Setups</span><b id="qBuyN">–</b></div>
+        <div title="IC auf ungesehenen Prüfdaten (letzte 30 %): Standard → gelernte Gewichte"><span>Prüfdaten-IC Std → gelernt</span><b id="qOOS">–</b></div>
+        <div title="IC der live gespeicherten und inzwischen aufgelösten Bewertungen – der echte Praxistest"><span>Live-IC</span><b id="qLive">–</b></div>
+      </div>
+      <div class="qgrid" style="margin-top:12px">
+        <div><canvas id="qCal" aria-label="Kalibrierung: durchschnittliche Rendite je Score-Bereich mit Konfidenzintervall" role="img"></canvas><div id="qSigTbl" class="tblwrap"></div></div>
+        <div>
+          <div class="sym" style="font-size:14px">Verlauf der Prognosegüte</div>
+          <canvas id="qTrend" aria-label="Verlauf des Informationskoeffizienten über die Scans" role="img"></canvas>
+          <div class="legend"><span><i style="background:#7c5cff"></i>IC Historie (aktiv)</span><span><i style="background:#8b90a8"></i>Prüfdaten Standard</span><span><i style="background:#00e0c6"></i>Prüfdaten gelernt</span><span><i style="background:#ffc35c"></i>Live</span></div>
+          <p class="note" id="qWstate"></p>
+          <p class="note" id="qVal"></p>
+          <div class="row wrapf" style="gap:6px"><button class="btn sm" type="button" id="qApply" disabled>Gelernte Gewichte übernehmen</button><button class="btn sec sm" type="button" id="qReset">Standard-Gewichte</button></div>
+        </div>
+      </div>
+      <details open><summary>Faktor-Wirksamkeit</summary><div class="tblwrap" id="qFactors"></div></details>
+      <details><summary>Live-Bewertungsjournal</summary>
+        <p class="note" id="qJmeta"></p><div class="tblwrap" id="qJournal"></div>
+        <div class="row" style="gap:6px;margin-top:8px"><button class="btn sec sm" type="button" id="qExport">Journal als CSV exportieren</button><button class="btn sec sm" type="button" id="qClear">Journal löschen</button></div>
+      </details>
+      <p class="note">Methode: Für jede vergangene Kerze wird der Score ohne Blick in die Zukunft berechnet und mit der Rendite nach H Kerzen verglichen. Gewichte werden auf den ersten 70 % der Historie je Coin gelernt und nur empfohlen, wenn sie auf den letzten 30 % (ungesehen) besser abschneiden. Faktoren werden nur bei |t| ≥ 2 verändert, nie umgekehrt (Bereich ×0,25 bis ×2,0). Überlappende Zeitfenster sind über n<sub>eff</sub> = n/H berücksichtigt. Auch validierte Verbesserungen sind keine Garantie für die Zukunft.</p>
+    </div>
+
+    <div class="card" data-panel="compare" data-title="Vergleichsanalyse" data-size="full">
+      <div class="ctitle ptitle"><div class="sym">Vergleichsanalyse</div><span class="tag mono" id="cmpUnit">INTERAKTIV</span></div>
+      <div class="chips" id="cmpChips" aria-label="Coins für den Vergleich auswählen (max. 6)"></div>
+      <div class="row wrapf" style="gap:8px;margin:10px 0 6px">
+        <div class="seg sm" id="cmpMode"><button type="button" class="on" data-m="perf">Performance</button><button type="button" data-m="dd">Drawdown</button><button type="button" data-m="vol">Volatilität</button><button type="button" data-m="rel">Relativ zu BTC</button></div>
+        <div class="seg sm" id="cmpRange"><button type="button" data-n="48">48</button><button type="button" class="on" data-n="168">168</button><button type="button" data-n="500">500</button><button type="button" data-n="all">Alle</button></div>
+      </div>
+      <canvas id="cmpCv" aria-label="Vergleichsdiagramm: Ziehen markiert einen Zeitraum, Doppelklick hebt die Markierung auf" role="img"></canvas>
+      <div id="cmpTbl" class="tblwrap"></div>
+    </div>
+
+    <div class="card" id="labCard" data-panel="lab" data-title="Analyse-Labor" data-size="full">
+      <div class="ctitle ptitle"><div class="sym">Analyse-Labor</div><span class="tag">MULTI-FAKTOR · KORRELATION · RISIKO</span></div>
+      <div class="tabs" id="labTabs" role="tablist" aria-label="Analyse-Labor">
+        <button type="button" role="tab" class="on" aria-selected="true" data-t="matrix">Signal-Matrix</button>
+        <button type="button" role="tab" aria-selected="false" data-t="corr">Korrelation ρ</button>
+        <button type="button" role="tab" aria-selected="false" data-t="scatter">Volatilität × Score</button>
+        <button type="button" role="tab" aria-selected="false" data-t="log">Systemprotokoll</button>
+      </div>
+      <div class="labpane" data-t="matrix" id="labMatrix" role="tabpanel"></div>
+      <div class="labpane" data-t="corr" id="labCorr" role="tabpanel" hidden></div>
+      <div class="labpane" data-t="scatter" role="tabpanel" hidden><canvas id="labScatter" aria-label="Streudiagramm Volatilität gegen Signal-Score" role="img"></canvas><p class="note">Blasengröße = Umsatz der letzten 24 Kerzen. Farbe = Signal. Klick öffnet die Analyse.</p></div>
+      <div class="labpane" data-t="log" role="tabpanel" hidden>
+        <div class="row between" style="margin-bottom:6px"><label class="inl">Filter <select id="logFilter"><option value="all">Alle</option><option value="ok">OK</option><option value="info">Info</option><option value="warn">Warnung</option><option value="err">Fehler</option></select></label><button class="btn sec sm" type="button" id="logClear">Leeren</button></div>
+        <ol class="lablog" id="labLog" aria-live="polite"></ol>
+      </div>
+    </div>
+   </div>
+    <p class="note" style="text-align:center;margin-top:16px">Analyse-Werkzeug, keine Anlageberatung. Signale können falsch sein; Verluste bis zum Totalverlust sind möglich.</p>
+  </section>
+
+  <!-- ===================== ANALYSE ===================== -->
+  <section class="view" id="v-detail">
+    <div class="row between dhead" style="margin-bottom:12px">
+      <button class="btn sec sm" type="button" id="backBtn">‹ Radar</button>
+      <div class="pill" id="dTf"></div>
+    </div>
+   <div class="panels" data-view="detail">
+    <div class="card" data-panel="chart" data-title="Kurschart" data-size="half">
+      <div class="row between ptitle">
+        <div class="row"><div class="ic" id="dIc"></div><div><div class="sym" id="dSym"></div><div class="sub" id="dSrc"></div></div></div>
+        <div style="text-align:right"><div class="px" id="dPx" style="font-size:22px"></div><div class="chg" id="dChg"></div></div>
+      </div>
+      <div class="chtools" id="chTools">
+        <div class="seg sm" id="chRange" aria-label="Zeitraum"><button type="button" data-n="60">60</button><button type="button" class="on" data-n="120">120</button><button type="button" data-n="240">240</button><button type="button" data-n="all">Alle</button></div>
+        <label class="chip-t"><input type="checkbox" data-ind="e9"><span style="color:#ffc35c">EMA9</span></label>
+        <label class="chip-t"><input type="checkbox" data-ind="e21" checked><span>EMA21</span></label>
+        <label class="chip-t"><input type="checkbox" data-ind="e50" checked><span>EMA50</span></label>
+        <label class="chip-t"><input type="checkbox" data-ind="e200" checked><span>EMA200</span></label>
+        <label class="chip-t"><input type="checkbox" data-ind="bb" checked><span>Bollinger</span></label>
+        <label class="chip-t"><input type="checkbox" data-ind="vol" checked><span>Volumen</span></label>
+        <label class="chip-t"><input type="checkbox" data-ind="trades" checked><span>Backtest-Trades</span></label>
+        <label class="chip-t"><input type="checkbox" data-ind="lv" checked><span>Entry/Stop/Ziel</span></label>
+        <label class="inl">Panel <select id="chLow"><option value="rsi">RSI</option><option value="macd">MACD</option><option value="adx">ADX</option></select></label>
+        <span class="sub mono" id="chZoom"></span>
+      </div>
+      <div class="labread" id="chRead"></div>
+      <canvas id="chart" tabindex="0" style="margin-top:6px" aria-label="Interaktiver Kurschart: Mausrad zoomt, Ziehen verschiebt, Doppelklick setzt zurück" role="img"></canvas>
+      <div class="sub" style="margin-top:6px">Waagerecht wischen = Verschieben · Zwei Finger = Zoom · Doppeltipp = Reset · Tippen = Werte · ▲ Backtest-Einstieg · ▼ Ausstieg</div>
+    </div>
+
+    <div class="card" data-panel="signal" data-title="Signal &amp; Kauf" data-size="half">
+      <div class="row between ptitle"><div><div class="sub">Signal</div><div class="sym" id="dSig"></div></div><div class="ring" id="dRing"><span id="dScore"></span></div></div>
+      <div class="sub" id="dUni" style="margin-top:6px"></div>
+      <div class="grid2" style="margin-top:12px">
+        <div class="kpi"><small>Einstieg</small><b id="kEntry"></b></div>
+        <div class="kpi"><small>Stop-Loss</small><b class="dn" id="kStop"></b></div>
+        <div class="kpi"><small>Kursziel</small><b class="up" id="kTarget"></b></div>
+        <div class="kpi"><small>CRV nach Kosten</small><b id="kCrv"></b></div>
+        <div class="kpi"><small>Risiko-basierte Größe</small><b id="kSize"></b></div>
+        <div class="kpi"><small>Volatilität (ATR)</small><b id="kAtr"></b></div>
+      </div>
+      <div class="buybox" id="buyBox">
+        <div class="ctitle"><b>Kaufbetrag</b><span class="tag">PAPER-TRADING · SIMULATION</span></div>
+        <div class="amtrow">
+          <input type="number" id="amtIn" min="1" step="1" inputmode="decimal" aria-label="Kaufbetrag in Euro">
+          <input type="range" id="amtRange" min="0" max="1000" step="1" aria-label="Kaufbetrag Schieberegler">
+        </div>
+        <div class="seg sm" id="amtQuick" style="margin-top:8px;flex-wrap:wrap" aria-label="Schnellauswahl">
+          <button type="button" data-q="risk" title="Betrag so, dass ein Stop-Treffer genau das eingestellte Risiko kostet">Risiko-basiert</button>
+          <button type="button" data-q="5">5 %</button><button type="button" data-q="10">10 %</button><button type="button" data-q="25">25 %</button><button type="button" data-q="50">50 %</button><button type="button" data-q="max">Max.</button>
+        </div>
+        <div class="mini" id="amtInfo" aria-live="polite">
+          <div><span>Menge</span><b id="aQty">–</b></div>
+          <div><span>Gebühr Kauf</span><b id="aFee">–</b></div>
+          <div><span>Verlust bei Stop</span><b id="aLoss" class="dn">–</b></div>
+          <div><span>Gewinn bei Ziel (netto)</span><b id="aGain" class="up">–</b></div>
+          <div><span>Anteil Depot</span><b id="aShare">–</b></div>
+          <div><span>Risiko vom Kapital</span><b id="aRisk">–</b></div>
+        </div>
+        <p class="note" id="amtWarn" style="margin:8px 0 0"></p>
+      </div>
+      <div class="row" style="gap:10px;margin-top:10px">
+        <button class="btn ok" type="button" id="paperBuy" style="flex:1">Paper-Kauf</button>
+        <a class="btn sec" id="bpLink" href="https://www.bitpanda.com" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">Bitpanda öffnen</a>
+      </div>
+    </div>
+
+    <div class="card" data-panel="reasons" data-title="Experten-Begründung" data-size="half"><div class="sym ptitle" style="margin-bottom:6px">Warum? – Experten-Begründung</div><div id="dReasons"></div></div>
+
+    <div class="card" data-panel="spider" data-title="Faktor-Profil" data-size="half">
+      <div class="ctitle ptitle"><div class="sym">Faktor-Profil</div><span class="tag">9-DIMENSIONAL · NORMIERT</span></div>
+      <canvas id="spider" aria-label="Netzdiagramm der neun Signal-Faktoren" role="img"></canvas>
+      <p class="note">Gestrichelter Ring = neutral (0). Außen = maximal positiver, innen = maximal negativer Beitrag des Faktors.</p>
+    </div>
+
+    <div class="card" data-panel="whatif" data-title="What-if-Simulator" data-size="half">
+      <div class="ctitle ptitle"><div class="sym">What-if-Simulator</div><span class="tag">LIVE-BACKTEST</span></div>
+      <form id="wiForm" onsubmit="return false">
+        <div class="sl"><label for="wiStop">Stop (× ATR)</label><input type="range" id="wiStop" min="0.5" max="4" step="0.1"><output id="wiStopV"></output></div>
+        <div class="sl"><label for="wiTgt">Ziel (× ATR)</label><input type="range" id="wiTgt" min="1" max="8" step="0.1"><output id="wiTgtV"></output></div>
+        <div class="sl"><label for="wiHold">Max. Haltedauer</label><input type="range" id="wiHold" min="6" max="200" step="1"><output id="wiHoldV"></output></div>
+        <div class="sl"><label for="wiFee">Kosten je Ausf.</label><input type="range" id="wiFee" min="0" max="2" step="0.01"><output id="wiFeeV"></output></div>
+      </form>
+      <div class="mini" aria-live="polite">
+        <div><span>Signal</span><b id="wiSig">–</b></div><div><span>CRV n. K.</span><b id="wiCrv">–</b></div><div><span>Stop</span><b id="wiRisk">–</b></div><div><span>Ziel</span><b id="wiTgt2">–</b></div>
+        <div><span>Break-even-Quote</span><b id="wiBe">–</b></div><div><span>Trades</span><b id="wiN">–</b></div><div><span>Trefferquote</span><b id="wiWin">–</b></div>
+        <div><span>Netto</span><b id="wiNet">–</b></div><div><span>Profit-Faktor</span><b id="wiPf">–</b></div><div><span>Max. DD</span><b id="wiDD">–</b></div>
+      </div>
+      <canvas id="wiEq" aria-label="Equity-Kurve der Strategie im Vergleich zu Buy and Hold" role="img"></canvas>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sec sm" type="button" id="wiReset">Standard</button><button class="btn sm" type="button" id="sensBtn">Sensitivität berechnen</button></div>
+      <div id="sensOut" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" data-panel="dist" data-title="Renditeverteilung" data-size="half">
+      <div class="ctitle ptitle"><div class="sym">Renditeverteilung</div><span class="tag">MOMENTE · TAIL-RISK · HURST</span></div>
+      <canvas id="hist" aria-label="Histogramm der Log-Renditen mit Normalverteilung und Value at Risk" role="img"></canvas>
+      <div id="statTbl"></div>
+    </div>
+
+    <div class="card" data-panel="mc" data-title="Monte-Carlo" data-size="full">
+      <div class="ctitle ptitle"><div class="sym">Monte-Carlo-Simulation</div><span class="tag mono" id="mcMeta">BOOTSTRAP</span></div>
+      <form id="mcForm" onsubmit="return false">
+        <div class="sl"><label for="mcPaths">Pfade</label><input type="range" id="mcPaths" min="200" max="5000" step="100" value="1000"><output id="mcPathsV">1000</output></div>
+        <div class="sl"><label for="mcHor">Horizont</label><input type="range" id="mcHor" min="6" max="96" step="1" value="48"><output id="mcHorV">48 K.</output></div>
+      </form>
+      <canvas id="mcCv" aria-label="Fächerdiagramm der simulierten Kurspfade" role="img"></canvas>
+      <div class="sub mono" id="mcHover" style="margin-top:4px">Grafik antippen für Perzentile je Zeitschritt</div>
+      <div class="mini" id="mcOut" aria-live="polite">
+        <div><span>P(Ziel zuerst)</span><b id="mcPT">–</b></div><div><span>P(Stop zuerst)</span><b id="mcPS">–</b></div><div><span>P(offen)</span><b id="mcPN">–</b></div>
+        <div><span>Median Ende</span><b id="mcMed">–</b></div><div><span>P5 … P95 Ende</span><b id="mcQ">–</b></div><div><span>Erwartungswert</span><b id="mcEV">–</b></div>
+      </div>
+      <div class="row" style="margin-top:8px;gap:8px"><button class="btn sec sm" type="button" id="mcRoll">Neu würfeln</button></div>
+      <p class="note">Zieht zufällig historische Renditen dieses Paares (Bootstrap). Berücksichtigt nicht, dass ein Kauf-Setup vorliegt, und ignoriert Volatilitäts-Cluster – grobe Orientierung, keine Prognose.</p>
+    </div>
+
+    <div class="card" data-panel="bt" data-title="Backtest" data-size="half">
+      <div class="sym ptitle">Backtest dieser Regeln</div>
+      <div class="sub" id="btRange" style="margin-bottom:10px"></div>
+      <div class="grid2">
+        <div class="kpi"><small>Trades</small><b id="bN"></b></div>
+        <div class="kpi"><small>Trefferquote</small><b id="bW"></b></div>
+        <div class="kpi"><small>Netto (nach Kosten)</small><b id="bNet"></b></div>
+        <div class="kpi"><small>Max. Drawdown</small><b id="bDD"></b></div>
+      </div>
+      <p class="note">Vergangene Ergebnisse auf kurzer Historie sind statistisch wenig belastbar und keine Prognose.</p>
+    </div>
+   </div>
+  </section>
+
+  <!-- ===================== DEPOT ===================== -->
+  <section class="view" id="v-depot" aria-live="polite">
+   <div class="panels" data-view="depot">
+    <div class="card" data-panel="equity" data-title="Depotwert" data-size="half">
+      <div class="sub ptitle">Paper-Trading-Depot (Simulation)</div>
+      <div id="eq" style="font-size:30px;font-weight:800">–</div>
+      <div class="chg" id="eqChg"></div>
+      <div class="grid2" style="margin-top:12px">
+        <div class="kpi"><small>Cash</small><b id="pCash"></b></div>
+        <div class="kpi"><small>Abgeschl. Trades</small><b id="pN"></b></div>
+      </div>
+      <canvas id="depEq" aria-label="Equity-Kurve des Paper-Depots mit Drawdown-Flächen" role="img"></canvas>
+    </div>
+    <div class="card" data-panel="open" data-title="Offene Positionen" data-size="half"><div class="sym ptitle" style="margin-bottom:4px">Offene Positionen</div><div id="openPos"></div></div>
+    <div class="card" data-panel="history" data-title="Historie" data-size="half"><div class="sym ptitle" style="margin-bottom:4px">Historie</div><div id="histPos"></div>
+      <button class="btn sec sm" type="button" id="resetPaper" style="margin-top:10px">Depot zurücksetzen</button></div>
+    <div class="card" id="bpCard" data-panel="bitpanda" data-title="Bitpanda-Bestände" data-size="half" hidden>
+      <div class="row between ptitle"><div class="sym">Bitpanda-Bestände</div><button class="btn sec sm" type="button" id="bpLoad">Laden</button></div>
+      <div id="bpHold" class="note" style="margin-top:8px">Noch nicht geladen.</div>
+    </div>
+   </div>
+  </section>
+
+  <!-- ===================== SETUP ===================== -->
+  <section class="view" id="v-setup">
+    <div class="card">
+      <div class="sym">Strategie</div>
+      <label for="sTf">Zeitrahmen</label>
+      <select id="sTf"><option value="5m">5 Minuten (Scalping)</option><option value="15m">15 Minuten</option><option value="1h">1 Stunde (empfohlen bei Broker-Kosten)</option><option value="4h">4 Stunden (Swing)</option></select>
+      <label for="sFeeP">Kostenprofil je Ausführung (Spread + Gebühr)</label>
+      <select id="sFeeP"><option value="0.1">Börse günstig – 0,10 %</option><option value="0.25">Börse/Fusion – 0,25 %</option><option value="1.5">Broker-Spread – 1,50 % (Annahme, prüfen)</option><option value="custom">Eigener Wert</option></select>
+      <label for="sFee">Kosten je Ausführung in %</label>
+      <input id="sFee" type="number" inputmode="decimal" step="0.01" min="0" max="10">
+      <div class="grid2">
+        <div><label for="sCap">Paper-Kapital (EUR)</label><input id="sCap" type="number" inputmode="decimal" min="10" max="10000000"></div>
+        <div><label for="sRisk">Risiko je Trade (%)</label><input id="sRisk" type="number" inputmode="decimal" step="0.1" min="0.1" max="5"></div>
+      </div>
+      <div class="grid2">
+        <div><label for="sAmtMode">Standard-Kaufbetrag</label><select id="sAmtMode"><option value="risk">Risiko-basiert</option><option value="fixed">Fester Betrag (EUR)</option><option value="pct">Prozent vom Depot</option></select></div>
+        <div><label for="sAmtVal">Wert (EUR bzw. %)</label><input id="sAmtVal" type="number" inputmode="decimal" min="1" step="1"></div>
+      </div>
+      <label for="sInt">Auto-Scan-Intervall (Minuten, 0 = aus)</label>
+      <input id="sInt" type="number" inputmode="numeric" min="0" max="240">
+      <div class="switch"><span>Paper-Autopilot<br><small class="note">Kauf-Setups automatisch simuliert handeln (mit Standard-Kaufbetrag)</small></span><input type="checkbox" id="sAuto" aria-label="Paper-Autopilot"></div>
+      <div class="switch"><span>Bildschirm wach halten<br><small class="note">Verhindert Bildschirm-Standby, solange das Fenster sichtbar ist</small></span><input type="checkbox" id="sWake" aria-label="Bildschirm wach halten"></div>
+      <div class="switch"><span>Benachrichtigung<br><small class="note">Meldung bei neuem Kauf-Setup (iPhone: nur wenn die App vom Home-Bildschirm gestartet wurde, iOS 16.4+)</small></span><input type="checkbox" id="sNotify" aria-label="Benachrichtigung"></div>
+    </div>
+
+    <div class="card">
+      <div class="sym">Überwachte Währungen</div>
+      <div class="seg" id="modeSeg" role="radiogroup" aria-label="Auswahlmodus" style="margin-top:10px">
+        <button type="button" data-m="manual" role="radio">Feste Watchlist</button>
+        <button type="button" data-m="auto" role="radio">Automatisch (Experte)</button>
+      </div>
+      <div id="manualFields">
+        <label for="sCoins">Watchlist (Kürzel, kommagetrennt)</label>
+        <input id="sCoins" autocapitalize="characters" autocomplete="off">
+      </div>
+      <div id="autoFields" hidden>
+        <p class="note">Die App durchsucht laufend alle EUR-Paare (Binance-Marktdaten) und überwacht automatisch die chancenreichsten Kandidaten. Offene Paper-Positionen bleiben immer in der Liste.</p>
+        <div class="grid2">
+          <div><label for="sAutoN">Anzahl Kandidaten</label><input id="sAutoN" type="number" inputmode="numeric" min="4" max="25"></div>
+          <div><label for="sAutoRef">Neu auswählen alle (Min.)</label><input id="sAutoRef" type="number" inputmode="numeric" min="15" max="1440"></div>
+          <div><label for="sAutoLiq">Mindestumsatz 24h (Mio. USD)</label><input id="sAutoLiq" type="number" inputmode="decimal" step="0.5" min="0.5" max="1000"></div>
+          <div><label for="sAutoSpr">Max. Spread (%)</label><input id="sAutoSpr" type="number" inputmode="decimal" step="0.05" min="0.05" max="3"></div>
+        </div>
+        <label for="sAutoEx">Ausschlussliste (Kürzel, kommagetrennt)</label>
+        <input id="sAutoEx" autocapitalize="characters" autocomplete="off" placeholder="z. B. DOGE, SHIB">
+        <div class="switch"><span>BTC &amp; ETH immer überwachen<br><small class="note">Dienen als Marktbarometer (Regime-Filter)</small></span><input type="checkbox" id="sAutoCore" aria-label="BTC und ETH immer überwachen"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="switch" style="padding-top:0"><span class="sym">Bitpanda-API (optional)</span><input type="checkbox" id="sBp" aria-label="Bitpanda API aktivieren"></div>
+      <div id="bpFields" hidden>
+        <label for="sKey">API-Schlüssel</label>
+        <input id="sKey" type="password" autocomplete="off" placeholder="nur Scope „balance“ (Lesen) empfohlen">
+        <p class="note">Hinweis iPhone: Ohne lokalen Server ruft Safari Bitpanda direkt auf. Bitpanda erlaubt das möglicherweise nicht (CORS) – dann bleibt nur „Bitpanda öffnen“.</p>
+        <label for="sBase">API-Basis</label>
+        <input id="sBase" autocomplete="off" autocapitalize="none">
+        <div class="row" style="margin-top:12px;gap:10px"><button class="btn sm" type="button" id="bpTest">Verbindung testen</button><button class="btn sec sm" type="button" id="bpForget">Schlüssel löschen</button></div>
+        <p class="note" id="bpMsg"></p>
+      </div>
+    </div>
+    <div class="full">
+      <button class="btn" type="button" id="saveBtn" style="width:100%">Speichern &amp; neu scannen</button>
+      <p class="note" id="saveMsg" style="text-align:center" aria-live="polite"></p>
+    </div>
+  </section>
+</div>
+
+<nav aria-label="Hauptnavigation">
+  <button type="button" class="on" data-v="radar" title="Radar (Alt+1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg>Radar</button>
+  <button type="button" data-v="detail" title="Analyse (Alt+2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/></svg>Analyse</button>
+  <button type="button" data-v="depot" title="Depot (Alt+3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18M7 6V4h10v2"/></svg>Depot</button>
+  <button type="button" data-v="setup" title="Setup (Alt+4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Setup</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="engine.js"></script>
+<script src="universe.js"></script>
+<script src="stats.js"></script>
+<script src="lab.js"></script>
+<script src="quality.js"></script>
+<script src="compare.js"></script>
+<script src="layout.js"></script>
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
