@@ -126,7 +126,7 @@ table.ut tr.in td{background:rgba(124,92,255,.08)}
 .hb-warn .heart{background:var(--warn);animation:hbp 1s infinite}.hb-warn b{color:var(--warn)}
 .hb-dead .heart{background:var(--dn)}.hb-dead b{color:var(--dn)}
 @keyframes hbp{0%,100%{transform:scale(1);opacity:.75}15%{transform:scale(1.45);opacity:1}30%{transform:scale(1)}}
-@media (prefers-reduced-motion: reduce){.hb .heart{animation:none!important}body:before{animation:none}}
+@media (prefers-reduced-motion: reduce){body:before{animation:none}}
 .tele{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin:-4px 0 12px}
 .tele div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;position:relative;overflow:hidden}
 .tele span{display:block;font-size:9.5px;letter-spacing:1px;color:var(--mut);font-weight:700;text-transform:uppercase}
