@@ -619,6 +619,9 @@
 
   function init(c) {
     ctx = c; bind(); hb.start(); setInterval(tele, 1000); tele();
+    // iOS: Animation nach Hintergrund/Neustart wieder anwerfen, falls sie hängt
+    window.addEventListener('pageshow', () => { hb.stop(); hb.start(); });
+    setInterval(() => { if (document.visibilityState === 'visible' && (!hb.raf || performance.now() / 1000 - hb.last > 2)) { hb.stop(); hb.start(); } }, 2000);
     log('CryptoPulse gestartet · Engine Stop ' + E.CFG.stopAtr + '×ATR / Ziel ' + E.CFG.targetAtr + '×ATR / min. CRV ' + E.CFG.minCrv, 'ok');
   }
 
